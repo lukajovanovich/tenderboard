@@ -1,0 +1,10 @@
+# Front controller: send every request that is not a real file to index.php.
+RewriteEngine On
+
+# Serve existing files (css, images) directly.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [QSA,L]
+
+# Never list directory contents.
+Options -Indexes
