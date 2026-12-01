@@ -6,11 +6,15 @@ declare(strict_types=1);
  * Front controller: the single entry point for every HTTP request.
  *
  * Apache (.htaccess) or the PHP dev server sends every URL here.
- * This file boots the app and decides what to run based on the path.
- * In step 2 the if/else below is replaced by a real Router class.
+ * This file boots the app, hands the request to the Router,
+ * and turns errors into proper error pages.
  */
 
 use App\Core\Database;
+use App\Core\HttpException;
+use App\Core\Router;
+use App\Core\Session;
+use App\Core\View;
 
 // When running under `php -S`, let the dev server serve real files (css, images) itself.
 if (PHP_SAPI === 'cli-server' && is_file(__DIR__ . parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH))) {
@@ -19,7 +23,7 @@ if (PHP_SAPI === 'cli-server' && is_file(__DIR__ . parse_url($_SERVER['REQUEST_U
 
 $root = dirname(__DIR__);
 
-// Composer's autoloader: maps App\Core\Database to src/Core/Database.php (PSR-4).
+// Composer's autoloader: maps App\Core\Router to src/Core/Router.php (PSR-4).
 require $root . '/vendor/autoload.php';
 
 $config = require $root . '/config/config.php';
@@ -29,21 +33,34 @@ ini_set('display_errors', $config['app']['debug'] ? '1' : '0');
 error_reporting(E_ALL);
 
 Database::configure($config['db']);
+View::setPath($root . '/views');
+Session::start(secureCookie: str_starts_with($config['app']['url'], 'https://'));
+
+$router = new Router();
+(require $root . '/config/routes.php')($router);
 
 $method = $_SERVER['REQUEST_METHOD'];
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/';
 
-// Temporary routing until the Router class exists (step 2).
-if ($method === 'GET' && $path === '/') {
-    $categoryCount = (int) Database::connection()
-        ->query('SELECT COUNT(*) FROM categories')
-        ->fetchColumn();
-
-    header('Content-Type: text/plain; charset=utf-8');
-    echo "TenderBoard radi. Konekcija na bazu je uspešna, broj kategorija: {$categoryCount}\n";
-    return;
+try {
+    echo $router->dispatch($method, $path);
+} catch (HttpException $e) {
+    http_response_code($e->status);
+    if ($e->allowedMethods !== []) {
+        header('Allow: ' . implode(', ', $e->allowedMethods));
+    }
+    echo View::render('errors/error', [
+        'title'   => (string) $e->status,
+        'status'  => $e->status,
+        'message' => $e->getMessage(),
+    ]);
+} catch (Throwable $e) {
+    // Any unexpected error: log the details, show the user a generic page.
+    error_log((string) $e);
+    http_response_code(500);
+    echo View::render('errors/error', [
+        'title'   => '500',
+        'status'  => 500,
+        'message' => $config['app']['debug'] ? $e->getMessage() : 'Došlo je do greške na serveru.',
+    ]);
 }
-
-http_response_code(404);
-header('Content-Type: text/plain; charset=utf-8');
-echo "404 - Stranica nije pronađena\n";
