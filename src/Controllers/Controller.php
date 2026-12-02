@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Core\Auth;
+use App\Core\HttpException;
 use App\Core\View;
 
 /**
@@ -12,8 +14,10 @@ use App\Core\View;
 abstract class Controller
 {
     /** Renders a template inside the layout and returns the HTML. */
-    protected function render(string $template, array $data = []): string
+    protected function render(string $template, array $data = [], int $status = 200): string
     {
+        http_response_code($status);
+
         return View::render($template, $data);
     }
 
@@ -26,5 +30,14 @@ abstract class Controller
         header('Location: ' . $path, true, 302);
 
         return '';
+    }
+
+    /**
+     * Returns the logged-in company's id, or stops the request with 401.
+     * public/index.php turns 401 into a redirect to the login page.
+     */
+    protected function requireAuth(): int
+    {
+        return Auth::id() ?? throw new HttpException(401, 'Morate biti prijavljeni da biste pristupili ovoj stranici.');
     }
 }

@@ -1,5 +1,7 @@
 <?php
 
+use App\Core\Auth;
+use App\Core\Csrf;
 use App\Core\Session;
 
 /** @var string $content rendered page body (already safe HTML) */
@@ -21,8 +23,20 @@ $error = Session::getFlash('error');
 <nav class="navbar navbar-expand bg-white border-bottom mb-4">
     <div class="container">
         <a class="navbar-brand fw-semibold" href="/">TenderBoard</a>
-        <ul class="navbar-nav ms-auto">
+        <ul class="navbar-nav ms-auto align-items-center">
             <li class="nav-item"><a class="nav-link" href="/">Tenderi</a></li>
+            <?php if (Auth::check()): ?>
+                <li class="nav-item"><a class="nav-link" href="/dashboard"><?= e(Auth::name()) ?></a></li>
+                <li class="nav-item">
+                    <form method="post" action="/logout" class="ms-2">
+                        <?= Csrf::field() ?>
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Odjava</button>
+                    </form>
+                </li>
+            <?php else: ?>
+                <li class="nav-item"><a class="nav-link" href="/login">Prijava</a></li>
+                <li class="nav-item"><a class="btn btn-sm btn-primary ms-2" href="/register">Registracija</a></li>
+            <?php endif; ?>
         </ul>
     </div>
 </nav>

@@ -19,3 +19,21 @@ if (!function_exists('e')) {
         return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 }
+
+if (!function_exists('field_class')) {
+    /** Bootstrap CSS class for an input: adds a red border when the field has an error. */
+    function field_class(array $errors, string $field, string $base = 'form-control'): string
+    {
+        return isset($errors[$field]) ? $base . ' is-invalid' : $base;
+    }
+}
+
+if (!function_exists('field_error')) {
+    /** The error message shown under an input, or nothing if the field is valid. */
+    function field_error(array $errors, string $field): string
+    {
+        return isset($errors[$field])
+            ? '<div class="invalid-feedback">' . e($errors[$field]) . '</div>'
+            : '';
+    }
+}

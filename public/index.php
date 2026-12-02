@@ -10,6 +10,7 @@ declare(strict_types=1);
  * and turns errors into proper error pages.
  */
 
+use App\Core\Csrf;
 use App\Core\Database;
 use App\Core\HttpException;
 use App\Core\Router;
@@ -43,8 +44,21 @@ $method = $_SERVER['REQUEST_METHOD'];
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/';
 
 try {
+    // CSRF check for every POST in one place, so no form can forget it.
+    if ($method === 'POST' && !Csrf::isValid($_POST[Csrf::FIELD] ?? null)) {
+        throw new HttpException(403, 'Sesija je istekla ili zahtev nije ispravan. Osvežite stranicu i pokušajte ponovo.');
+    }
+
     echo $router->dispatch($method, $path);
 } catch (HttpException $e) {
+    // 401 = not logged in: send the user to the login page instead of showing an error.
+    if ($e->status === 401) {
+        Session::flash('error', $e->getMessage());
+        header('Location: /login', true, 302);
+        exit;
+    }
+
+
     http_response_code($e->status);
     if ($e->allowedMethods !== []) {
         header('Allow: ' . implode(', ', $e->allowedMethods));

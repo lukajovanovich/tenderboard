@@ -25,10 +25,12 @@ if (is_file($envFile)) {
     }
 }
 
-/** Reads a value from the loaded environment, falling back to a default. */
-function env(string $key, ?string $default = null): ?string
-{
-    return $_ENV[$key] ?? $default;
+if (!function_exists('env')) {
+    /** Reads a value from the loaded environment, falling back to a default. */
+    function env(string $key, ?string $default = null): ?string
+    {
+        return $_ENV[$key] ?? $default;
+    }
 }
 
 return [

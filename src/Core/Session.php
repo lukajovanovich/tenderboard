@@ -57,6 +57,12 @@ final class Session
         unset($_SESSION[$key]);
     }
 
+    /** Removes all session data but keeps the session itself running. */
+    public static function clear(): void
+    {
+        $_SESSION = [];
+    }
+
     /**
      * Stores a message that survives exactly one redirect, e.g.
      * "Tender je sačuvan." shown on the page after POST -> redirect -> GET.
