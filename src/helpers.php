@@ -20,6 +20,36 @@ if (!function_exists('e')) {
     }
 }
 
+if (!function_exists('format_date')) {
+    /** "2026-12-31" -> "31.12.2026." (Serbian date format) */
+    function format_date(?string $date): string
+    {
+        return $date === null || $date === '' ? '' : date('d.m.Y.', strtotime($date));
+    }
+}
+
+if (!function_exists('format_money')) {
+    /** "1500000.00" -> "1.500.000,00 RSD", or a dash when the budget is not set. */
+    function format_money(string|int|float|null $amount): string
+    {
+        return $amount === null || $amount === '' ? '—' : number_format((float) $amount, 2, ',', '.') . ' RSD';
+    }
+}
+
+if (!function_exists('tender_badge')) {
+    /** Bootstrap badge with the tender status: Otvoren, Istekao (deadline passed) or Zatvoren. */
+    function tender_badge(array $tender): string
+    {
+        [$label, $color] = match (true) {
+            $tender['status'] === 'closed'                => ['Zatvoren', 'secondary'],
+            \App\Policies\TenderPolicy::isActive($tender) => ['Otvoren', 'success'],
+            default                                       => ['Istekao', 'warning'],
+        };
+
+        return '<span class="badge text-bg-' . $color . '">' . $label . '</span>';
+    }
+}
+
 if (!function_exists('field_class')) {
     /** Bootstrap CSS class for an input: adds a red border when the field has an error. */
     function field_class(array $errors, string $field, string $base = 'form-control'): string

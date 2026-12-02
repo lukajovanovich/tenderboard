@@ -53,6 +53,9 @@ final class Database
             // Use real server-side prepared statements, so query and data
             // travel separately to MySQL. This is the core of SQL injection protection.
             PDO::ATTR_EMULATE_PREPARES   => false,
+            // UPDATE's rowCount() counts matched rows, even when the new values equal the old ones.
+            // Otherwise saving a form without changes would look like "tender not found".
+            PDO::MYSQL_ATTR_FOUND_ROWS   => true,
         ]);
 
         return self::$connection;

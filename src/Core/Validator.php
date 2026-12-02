@@ -23,6 +23,7 @@ use InvalidArgumentException;
  *   min:n, max:n  text length in characters (UTF-8 aware)
  *   numeric       a number, e.g. "1500" or "1500.50"
  *   min_value:n   a number greater than or equal to n
+ *   max_value:n   a number less than or equal to n
  *   date          a real date in YYYY-MM-DD format
  *   after_today   a date strictly after today
  *   url           http:// or https:// address
@@ -41,6 +42,7 @@ final class Validator
         'max'         => 'Može imati najviše :param karaktera.',
         'numeric'     => 'Unesite broj.',
         'min_value'   => 'Vrednost mora biti najmanje :param.',
+        'max_value'   => 'Vrednost može biti najviše :param.',
         'date'        => 'Unesite ispravan datum.',
         'after_today' => 'Datum mora biti posle današnjeg.',
         'url'         => 'Unesite ispravnu adresu sajta, npr. https://firma.rs',
@@ -135,6 +137,7 @@ final class Validator
             'max'         => mb_strlen($value) <= (int) $param,
             'numeric'     => is_numeric($value),
             'min_value'   => is_numeric($value) && (float) $value >= (float) $param,
+            'max_value'   => is_numeric($value) && (float) $value <= (float) $param,
             'date'        => $this->parseDate($value) !== null,
             'after_today' => ($date = $this->parseDate($value)) !== null && $date > $this->today,
             'url'         => filter_var($value, FILTER_VALIDATE_URL) !== false
